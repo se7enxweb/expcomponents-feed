@@ -1,3 +1,16 @@
+1.4.9 - [unreleased]
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+- Fixed: ezcFeed::parse() accepts only the path of an existing regular file
+  or an http or https URL. Other schemes (ftp://, php://, data:, phar://,
+  file://) and directories throw ezcFeedParseErrorException. This changes
+  behaviour for callers that passed such addresses; use parseContent().
+- Fixed: parse() and parseContent() load the document with LIBXML_NONET, so
+  no network connection is opened for entities or DTDs inside a document.
+- Updated: The tutorial states the accepted inputs of parse() and that xhtml
+  and html content must be sanitised before output.
+
+
 1.4.8 - Wednesday 25 November 2026
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 

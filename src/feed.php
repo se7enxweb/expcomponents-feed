@@ -866,10 +866,14 @@ class ezcFeed
      * $feed = ezcFeed::parse( '/tmp/feed.xml' );
      * </code>
      *
+     * Only existing regular files and http or https URLs are accepted; use
+     * {@link parseContent()} for other transports.
+     *
      * @throws ezcBaseFileNotFoundException
      *         If the XML file at $uri could not be found.
      * @throws ezcFeedParseErrorException
-     *         If the content at $uri is not a valid XML document.
+     *         If the content at $uri is not a valid XML document, or is not
+     *         a regular file or an http or https URL.
      *
      * @param string $uri An URI which stores an XML document
      * @return ezcFeed
