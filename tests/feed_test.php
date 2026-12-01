@@ -541,5 +541,102 @@ EOT;
         {
         }
     }
+
+    public static function otherSchemeProvider()
+    {
+        $fixture = dirname( __FILE__ ) . DIRECTORY_SEPARATOR . 'atom' . DIRECTORY_SEPARATOR . 'data' . DIRECTORY_SEPARATOR . 'atom_example_from_specs.xml';
+        return array(
+            array( 'ftp://localhost/x.xml' ),
+            array( 'php://memory' ),
+            array( 'data:text/xml,<rss/>' ),
+            array( 'phar://x.phar/y.xml' ),
+            array( 'phar://:x' ),
+            array( 'file://' . $fixture ),
+        );
+    }
+
+    /**
+     * @dataProvider otherSchemeProvider
+     */
+    public function testParseRefusesOtherSchemes( $uri )
+    {
+        $start = microtime( true );
+        try
+        {
+            ezcFeed::parse( $uri );
+            $this->fail( 'Expected exception not thrown' );
+        }
+        catch ( ezcFeedParseErrorException $e )
+        {
+            $this->assertStringContainsString( $uri, $e->getMessage() );
+            $this->assertStringContainsString( 'Only local files and http or https URLs can be parsed', $e->getMessage() );
+        }
+        $this->assertLessThan( 1, microtime( true ) - $start );
+    }
+
+    public function testParseUppercaseSchemeIsChecked()
+    {
+        $this->expectException( ezcFeedParseErrorException::class );
+        ezcFeed::parse( 'FTP://localhost/x.xml' );
+    }
+
+    public function testParseMissingPathStillNotFound()
+    {
+        $this->expectException( ezcBaseFileNotFoundException::class );
+        ezcFeed::parse( dirname( __FILE__ ) . '/nope-missing.xml' );
+    }
+
+    public function testParseRefusesDirectory()
+    {
+        $this->expectException( ezcFeedParseErrorException::class );
+        $this->expectExceptionMessage( 'Only local files and http or https URLs can be parsed' );
+        ezcFeed::parse( dirname( __FILE__ ) );
+    }
+
+    public function testParseLocalFileStillWorks()
+    {
+        $dot = DIRECTORY_SEPARATOR;
+        $file = dirname( __FILE__ ) . "{$dot}rss2{$dot}regression{$dot}parse{$dot}simple{$dot}channel.in";
+        $this->assertFileExists( $file );
+        $feed = ezcFeed::parse( $file );
+        $this->assertEquals( 'rss2', $feed->getFeedType() );
+    }
+
+    private static $marker = 'SECRET-MARKER-4711';
+
+    private static function externalEntityDocument()
+    {
+        $secret = tempnam( sys_get_temp_dir(), 'ezcsecret' );
+        file_put_contents( $secret, self::$marker );
+        return '<?xml version="1.0" encoding="utf-8"?>'
+            . '<!DOCTYPE rss [<!ENTITY ext SYSTEM "file://' . $secret . '">]>'
+            . '<rss version="2.0"><channel><title>&ext;</title><link>http://example.com/</link>'
+            . '<description>d</description></channel></rss>';
+    }
+
+    public function testParseContentDoesNotFetchExternalEntities()
+    {
+        $start = microtime( true );
+        $feed = ezcFeed::parseContent( self::externalEntityDocument() );
+        $this->assertStringNotContainsString( self::$marker, (string) $feed->title->text );
+        $this->assertLessThan( 1, microtime( true ) - $start );
+    }
+
+    public function testParseFileDoesNotFetchExternalEntities()
+    {
+        $file = tempnam( sys_get_temp_dir(), 'ezcfeed' );
+        file_put_contents( $file, self::externalEntityDocument() );
+        try
+        {
+            $start = microtime( true );
+            $feed = ezcFeed::parse( $file );
+            $this->assertStringNotContainsString( self::$marker, (string) $feed->title->text );
+            $this->assertLessThan( 1, microtime( true ) - $start );
+        }
+        finally
+        {
+            unlink( $file );
+        }
+    }
 }
 ?>

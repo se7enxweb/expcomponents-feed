@@ -797,6 +797,17 @@ If trying to parse an XML document protected with HTTP authentication without
 providing a valid username and password, an ezcFeedParseErrorException will be
 thrown.
 
+**parse()** accepts the path of an existing regular file or an http or https
+URL and nothing else. Any other address (ftp://, php://, data:, phar://,
+file://) throws an ezcFeedParseErrorException, as does an existing path that is
+not a regular file (a directory, for example); a missing file throws an
+ezcBaseFileNotFoundException. If the feed comes through another transport,
+fetch the content yourself and pass it to **parseContent()**.
+
+The content of Atom elements of type xhtml or html (and description or summary
+elements of type html) is returned as the markup the feed carries. It comes
+from a third party: sanitise it before putting it on a page.
+
 If the XML feed is stored in a string variable, use the static method
 **parseContent()** from ezcFeed to parse the feed and create an ezcFeed object
 out of it::

@@ -866,18 +866,29 @@ class ezcFeed
      * $feed = ezcFeed::parse( '/tmp/feed.xml' );
      * </code>
      *
+     * Only existing regular files and http or https URLs are accepted; use
+     * {@link parseContent()} for other transports.
+     *
      * @throws ezcBaseFileNotFoundException
      *         If the XML file at $uri could not be found.
      * @throws ezcFeedParseErrorException
-     *         If the content at $uri is not a valid XML document.
+     *         If the content at $uri is not a valid XML document, or is not
+     *         a regular file or an http or https URL.
      *
      * @param string $uri An URI which stores an XML document
      * @return ezcFeed
      */
     public static function parse( $uri )
     {
-        if ( !file_exists( $uri ) )
+        // not parse_url(): it returns false for odd input such as "phar://:x"
+        // a one-letter scheme is a Windows drive letter
+        if ( preg_match( '#^([A-Za-z][A-Za-z0-9+.\-]+):#', $uri, $matches ) === 1 )
         {
+            if ( !in_array( strtolower( $matches[1] ), array( 'http', 'https' ) ) )
+            {
+                throw new ezcFeedParseErrorException( $uri, "Only local files and http or https URLs can be parsed" );
+            }
+
             // hide the notices caused by getaddrinfo (php_network_getaddresses)
             // in case of unreachable hosts ("Name or service not known")
             $headers = @get_headers( $uri );
@@ -891,10 +902,18 @@ class ezcFeed
                 throw new ezcBaseFileNotFoundException( $uri );
             }
         }
+        else if ( !file_exists( $uri ) )
+        {
+            throw new ezcBaseFileNotFoundException( $uri );
+        }
+        else if ( !is_file( $uri ) )
+        {
+            throw new ezcFeedParseErrorException( $uri, "Only local files and http or https URLs can be parsed" );
+        }
 
         $xml = new DOMDocument();
         $oldSetting = libxml_use_internal_errors( true );
-        $retval = $xml->load( $uri );
+        $retval = $xml->load( $uri, LIBXML_NONET );
         libxml_use_internal_errors( $oldSetting );
 
         if ( $retval === false )
@@ -931,7 +950,7 @@ class ezcFeed
 
         $xml = new DOMDocument();
         $oldSetting = libxml_use_internal_errors( true );
-        $retval = $xml->loadXML( $content );
+        $retval = $xml->loadXML( $content, LIBXML_NONET );
         libxml_use_internal_errors( $oldSetting );
 
         if ( $retval === false )
