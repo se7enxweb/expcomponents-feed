@@ -1,6 +1,10 @@
-1.4.9 - [unreleased]
+1.4.9 - Tuesday 15 December 2026
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+- Updated: Tested on PHP 8.6. The test suite passes on 8.6 with deprecations
+  turned into errors, every file in src/ and tests/ lints on PHP 7.4, 8.0 and
+  8.6, CI runs the suite on 8.6, and the README has a section "PHP 8.6
+  compatibility" on what was checked and where problems could still come up.
 - Fixed: ezcFeed::parse() accepts only the path of an existing regular file
   or an http or https URL. Other schemes (ftp://, php://, data:, phar://,
   file://) and directories throw ezcFeedParseErrorException. This changes
